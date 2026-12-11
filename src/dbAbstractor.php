@@ -619,7 +619,24 @@ function importRow( PDOStatement $stmt, $row, $tableDefinitions, $table )
                     if ($toUtcQuery !== null) {
                         $datetime->setTimezone(new DateTimeZone('UTC'));
                     }
-                    $value = $datetime->format('Y-m-d H:i:s' );
+                    // Keep fractional seconds (MSSQL datetime/datetime2 carry them); omit a zero fraction.
+                    // A time-of-day column gets only the time part.
+                    $timeOnly = ( $dataType === 'time' || strpos( $dataType, 'time with' ) === 0 );
+                    $value = $datetime->format( $timeOnly ? 'H:i:s' : 'Y-m-d H:i:s' );
+                    $fraction = rtrim( $datetime->format( 'u' ), '0' );
+                    if( $fraction !== '' )
+                    {
+                        $value .= '.' . $fraction;
+                    }
+                }
+            }
+            // PostgreSQL uuid takes the GUID's text form as is
+            elseif( $dataType === 'uuid' )
+            {
+                if( $value === null || $value === '' )
+                {
+                    $value = 'NULL';
+                    $pdoType = PDO::PARAM_NULL;
                 }
             }
             // Special case MUST use the original type!
@@ -670,8 +687,13 @@ function importRow( PDOStatement $stmt, $row, $tableDefinitions, $table )
             }
             elseif( strpos( $dataType, 'int') !== false ) 
             {
-                // handle empty string
-                if ($value === '' || $value === null) 
+                // NULL stays NULL (a nullable source column must not gain zeros); an empty string is 0
+                if( $value === null )
+                {
+                    $value = 'NULL';
+                    $pdoType = PDO::PARAM_NULL;
+                }
+                elseif( $value === '' )
                 {
                     $value = '0';
                 }

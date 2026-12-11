@@ -478,7 +478,12 @@ function compileCreateTableQuery( string $table, array $columns, string $dialect
 
         $createTableQuery .= $columnName . " " . $columnData[ 'data_type' ];
 
-        if( isset( $columnData[ 'character_maximum_length' ] ) && $columnData[ 'character_maximum_length' ]  > 0 ) 
+        // PostgreSQL accepts a length/precision modifier only on these types (text(n), bytea(n) are errors)
+        $takesModifier = $dialectName !== 'pgsql'
+            || ( strpos( $columnData[ 'data_type' ], '(' ) === false
+                 && in_array( $columnData[ 'data_type' ], [ 'varchar', 'character varying', 'char', 'character', 'decimal', 'numeric' ], true ) );
+
+        if( $takesModifier && isset( $columnData[ 'character_maximum_length' ] ) && $columnData[ 'character_maximum_length' ]  > 0 ) 
         {
             $createTableQuery .= "(" . $columnData['character_maximum_length'];
             if( isset( $columnData['scale'] ) ) 
@@ -584,7 +589,16 @@ class overwriteFlags
  */
 function tableExists( PDO $pdo, string $table ): bool
 {
-    $query = "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE :table";
+    if( dbDriverName( $pdo ) === 'pgsql' )
+    {
+        // dbBridge creates unquoted identifiers, which PostgreSQL folds to lower case
+        $table = strtolower( $table );
+        $query = "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = :table";
+    }
+    else
+    {
+        $query = "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE :table";
+    }
     $stmt = $pdo->prepare($query);
     $stmt->execute(['table' => $table]);
     

@@ -216,12 +216,12 @@ function pgsqlTypeTo_stdType( string $pgsqlType ): string
  * 
  * @return string
  */
-function stdTypeToType_pgsqlType( string $stdType ): string
+function stdTypeTo_pgsqlType( string $stdType ): string
 {
     // We must map EVERY EXISTING stdType, even if it's not a perfect match
     static $stdTypeToPgType = [
         stdTypes::NULL => 'text',
-        stdTypes::BIT => 'bit',
+        stdTypes::BIT => 'boolean',          // MSSQL/MySQL bit is a 0/1 flag; PostgreSQL bit is a bit string
         stdTypes::TINYINT => 'smallint',
         stdTypes::SMALLINT => 'smallint',        
         stdTypes::INT => 'integer',
@@ -229,8 +229,8 @@ function stdTypeToType_pgsqlType( string $stdType ): string
         stdTypes::FLOAT => 'real',
         stdTypes::DOUBLE => 'double precision',
         stdTypes::DECIMAL => 'decimal',
-        stdTypes::SMALLMONEY => 'money',
-        stdTypes::MONEY => 'money',
+        stdTypes::SMALLMONEY => 'numeric(10,4)', // PostgreSQL money is locale-dependent; keep exact 4-place values
+        stdTypes::MONEY => 'numeric(19,4)',
         stdTypes::STRING => 'varchar',
         stdTypes::CHAR => 'char',
         stdTypes::LONG_STRING => 'text',

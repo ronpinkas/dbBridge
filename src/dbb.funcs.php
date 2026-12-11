@@ -584,7 +584,7 @@ class overwriteFlags
  */
 function tableExists( PDO $pdo, string $table ): bool
 {
-    $query = "SELECT table_name FROM information_schema.tables WHERE table_name LIKE :table";
+    $query = "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE :table";
     $stmt = $pdo->prepare($query);
     $stmt->execute(['table' => $table]);
     

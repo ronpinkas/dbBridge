@@ -133,20 +133,24 @@ function getColumnsMsSql(PDO $pdo, string $table_name, string $Workarea) : array
         $columns = $query->fetchAll(PDO::FETCH_ASSOC);
         //var_dump($columns);
 
-        foreach( $columns as $column )
+        foreach( $columns as &$column )
         {
             $column['is_nullable'] = $column['is_nullable'] === 'YES' ? true : false;
 
             // Adding a new query to convert column data to UTC if it is a datetime type with timezone
             if(stripos($column['data_type'], 'datetimeoffset') !== false) 
             {
-                $column['to_utc_query'] = "CONVERT(DATETIME2, SWITCHOFFSET({$column['column_name']}, '+00:00')) as {$column['column_name']}";
+                $column['to_utc_query'] = "CONVERT(DATETIME2, SWITCHOFFSET([{$column['column_name']}], '+00:00')) AS [{$column['column_name']}]";
             }
-            else
+
+            // Text is read as nvarchar(max): the ODBC driver returns UTF-8 and sizes a shorter type's
+            // buffer by the column's length, cutting off multi-byte text; (max) values are streamed whole.
+            if( in_array( strtolower( $column['data_type'] ), [ 'char', 'varchar', 'text', 'nchar', 'nvarchar', 'ntext' ] ) )
             {
-                $column['to_utc_query'] = $column['column_name'];
+                $column['select_query'] = "CAST([{$column['column_name']}] AS nvarchar(max)) AS [{$column['column_name']}]";
             }
         }
+        unset( $column );
 
         return $columns;
     }

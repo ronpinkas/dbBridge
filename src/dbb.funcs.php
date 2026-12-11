@@ -113,7 +113,7 @@ function LoadEnvFile( string $sFile, bool $bOverride = true ) : bool
 /**
  * FUNCTION: sanitizeString( string $value ) : string
  * 
- * Makes text safe to store: valid UTF-8, without control characters other than tab and line breaks.
+ * Makes text safe to store: refuses invalid UTF-8, removes control characters other than tab and line breaks.
  * 
  * @param string $value
  * 
@@ -121,11 +121,11 @@ function LoadEnvFile( string $sFile, bool $bOverride = true ) : bool
  */
 function sanitizeString( string $value ) : string
 {
-    // Text is read as UTF-8; a value that is not valid UTF-8 is taken as Windows-1252, the code page
-    // of SQL Server's default Latin1 collations, so no character is lost.
+    // Text must arrive as UTF-8: anything else means the source was read wrongly, and guessing its
+    // encoding would store a corrupted value
     if( ! mb_check_encoding( $value, 'UTF-8' ) )
     {
-        $value = mb_convert_encoding( $value, 'UTF-8', 'Windows-1252' );
+        throw new dbBridgeException( 'Text value is not valid UTF-8 (truncated or in another encoding)' );
     }
 
     // Remove control characters, keeping tab, line feed and carriage return (they are data)

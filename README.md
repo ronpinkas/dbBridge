@@ -1,6 +1,6 @@
 # dbBridge
 
-![Version](https://img.shields.io/badge/version-0.8.4-brightgreen.svg?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.8.5-brightgreen.svg?style=flat-square)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)
 
 dbBridge is an 'SQL Migration Tool' - enabling import of SQL Databases from any supported Dialect (MsSql, MySql, Oracle, PostgreSQL, Sqlite) to any of these supported dialects with just three lines of PHP code.
@@ -186,7 +186,8 @@ imported. Use it when the source pads text (CHAR columns, xBase-era data) and th
 canonical values.
 
 Text is imported as UTF-8 with its line breaks and tabs; other control characters are removed. A value
-that is not valid UTF-8 is read as Windows-1252 (the code page of SQL Server's default Latin1 collations).
+that is not valid UTF-8 stops the import with an error. SQL Server text columns are read as nvarchar(max),
+so the ODBC driver returns them whole.
 
 ### Process
 1. Retrieve column definitions: getTableColums() retrieves the column definitions for the source table by

@@ -752,7 +752,12 @@ function compileSelectQuery( PDO $pdoSource, string $table, array $columns ) : P
     $selectColumns = [];
     foreach( $columns as $columnName => $columnData ) 
     {
-        if( isset( $columnData[ 'to_utc_query' ] ) && $columnData[ 'to_utc_query' ] ) 
+        if( ! empty( $columnData[ 'select_query' ] ) )
+        {
+            // The source driver's own select expression for this column
+            $selectColumns[] = $columnData[ 'select_query' ];
+        }
+        elseif( isset( $columnData[ 'to_utc_query' ] ) && $columnData[ 'to_utc_query' ] ) 
         {
             $selectColumns[] = $columnData[ 'to_utc_query' ];
         } 

@@ -177,7 +177,7 @@ function mssqlTypeTo_stdType( string $mssqlType ): string
         'datetime2' => stdTypes::DATETIME,
         'datetimeoffset' => stdTypes::DATETIME_TZ,
         'decimal' => stdTypes::DECIMAL,
-        'float' => stdTypes::FLOAT,
+        'float' => stdTypes::DOUBLE,     // MSSQL float is float(53), 8 bytes; float(1-24) is reported as 'real'
         'image' => stdTypes::BLOB,
         'int' => stdTypes::INT,
         'money' => stdTypes::MONEY,

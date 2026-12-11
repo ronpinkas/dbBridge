@@ -65,7 +65,7 @@ USE \ErrorException;
  */
 class dbBridgeException extends Exception 
 {
-    public function __construct( string $message = '', int $code = 0, Exception $previous = null, string $file = 'unknown-source', int $line = 0 ) 
+    public function __construct( string $message = '', int $code = 0, ?Exception $previous = null, string $file = 'unknown-source', int $line = 0 ) 
     {
         // Get the class of prior exception if any
         if( $previous != null )

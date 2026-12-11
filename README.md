@@ -1,6 +1,6 @@
 # dbBridge
 
-![Version](https://img.shields.io/badge/version-0.8.3-brightgreen.svg?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.8.4-brightgreen.svg?style=flat-square)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)
 
 dbBridge is an 'SQL Migration Tool' - enabling import of SQL Databases from any supported Dialect (MsSql, MySql, Oracle, PostgreSQL, Sqlite) to any of these supported dialects with just three lines of PHP code.
@@ -180,6 +180,13 @@ The importDb function is responsible for importing a database from a given sourc
 
 ### Parameters
 dbAbstractor $dbSource: The source database abstractor.
+
+bool $trimTrailingSpaces (default false): remove trailing spaces (U+0020 only) from every text value
+imported. Use it when the source pads text (CHAR columns, xBase-era data) and the target should hold
+canonical values.
+
+Text is imported as UTF-8 with its line breaks and tabs; other control characters are removed. A value
+that is not valid UTF-8 is read as Windows-1252 (the code page of SQL Server's default Latin1 collations).
 
 ### Process
 1. Retrieve column definitions: getTableColums() retrieves the column definitions for the source table by

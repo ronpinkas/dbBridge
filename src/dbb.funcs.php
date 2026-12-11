@@ -113,7 +113,7 @@ function LoadEnvFile( string $sFile, bool $bOverride = true ) : bool
 /**
  * FUNCTION: sanitizeString( string $value ) : string
  * 
- * Remove non-printable characters from a string.
+ * Makes text safe to store: valid UTF-8, without control characters other than tab and line breaks.
  * 
  * @param string $value
  * 
@@ -121,9 +121,15 @@ function LoadEnvFile( string $sFile, bool $bOverride = true ) : bool
  */
 function sanitizeString( string $value ) : string
 {
-    // Remove non-printable characters
-    $value = preg_replace('/[^[:print:]]/', '', $value);
-    return $value;
+    // Text is read as UTF-8; a value that is not valid UTF-8 is taken as Windows-1252, the code page
+    // of SQL Server's default Latin1 collations, so no character is lost.
+    if( ! mb_check_encoding( $value, 'UTF-8' ) )
+    {
+        $value = mb_convert_encoding( $value, 'UTF-8', 'Windows-1252' );
+    }
+
+    // Remove control characters, keeping tab, line feed and carriage return (they are data)
+    return preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $value );
 }
 
 /**

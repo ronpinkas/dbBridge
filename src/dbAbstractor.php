@@ -297,9 +297,10 @@ class dbAbstractor
      *   'to_utc_query' to convert the value to UTC. 
      * 
      * @param dbAbstractor $dbSource
+     * @param bool $trimTrailingSpaces Remove trailing spaces (U+0020) from every text value imported
      * @return void
      */
-    public function importDb( dbAbstractor $dbSource )
+    public function importDb( dbAbstractor $dbSource, bool $trimTrailingSpaces = false )
     {        
         try
         {
@@ -342,7 +343,7 @@ class dbAbstractor
                 
                 createTable( $this->pdo, $table_name , $sourceImportDefinitions, $this->driverName );
                 
-                importTable( $dbSource->pdo, $this->pdo, $table_name, $sourceImportDefinitions, $this->getDialect() );
+                importTable( $dbSource->pdo, $this->pdo, $table_name, $sourceImportDefinitions, $this->getDialect(), $trimTrailingSpaces );
 
                 tableSave_dbBridgeSchema( $this->pdo, $table_name, $sourceImportDefinitions );
             }
@@ -451,7 +452,7 @@ abstract class dbDriver
 }
 
 /**
- * FUNCTION: importTable( PDO $pdoSource, PDO $pdoTarget, string $table, array $tableDefinitions, string $dialect )
+ * FUNCTION: importTable( PDO $pdoSource, PDO $pdoTarget, string $table, array $tableDefinitions, string $dialect, bool $trimTrailingSpaces = false )
  * 
  * Imports a table from source database to target database.
  * 
@@ -530,9 +531,10 @@ abstract class dbDriver
  * @param string $table
  * @param array $tableDefinitions
  * @param string $dialect
+ * @param bool $trimTrailingSpaces Remove trailing spaces (U+0020) from text values
  * @return void
  */
-function importTable( PDO $pdoSource, PDO $pdoTarget, string $table, array $tableDefinitions, string $dialect )
+function importTable( PDO $pdoSource, PDO $pdoTarget, string $table, array $tableDefinitions, string $dialect, bool $trimTrailingSpaces = false )
 {
     log_dbBridge( "Importing data for table: '$table'" . PHP_EOL, debugFlags::DEBUG_ALWAYS );
 
@@ -562,7 +564,7 @@ function importTable( PDO $pdoSource, PDO $pdoTarget, string $table, array $tabl
         }
 
         // importRow() will YIELD and report/log the row number!
-        importRow( $insertStatement, $row, $tableDefinitions, $table, $nRecNo );
+        importRow( $insertStatement, $row, $tableDefinitions, $table, $trimTrailingSpaces );
         $nRecNo++;
     }
 
@@ -571,7 +573,7 @@ function importTable( PDO $pdoSource, PDO $pdoTarget, string $table, array $tabl
 }
 
 /**
- * FUNCTION importRow( PDOStatement $stmt, array $row, array $tableDefinitions, string $table ) : void
+ * FUNCTION importRow( PDOStatement $stmt, array $row, array $tableDefinitions, string $table, bool $trimTrailingSpaces = false ) : void
  * 
  * Imports a single table's row into the database.
  * 
@@ -579,9 +581,10 @@ function importTable( PDO $pdoSource, PDO $pdoTarget, string $table, array $tabl
  * @param array $row
  * @param array $tableDefinitions
  * @param string $table
+ * @param bool $trimTrailingSpaces Remove trailing spaces (U+0020) from text values
  * @return void
  */
-function importRow( PDOStatement $stmt, $row, $tableDefinitions, $table ) 
+function importRow( PDOStatement $stmt, $row, $tableDefinitions, $table, bool $trimTrailingSpaces = false ) 
 {
     try 
     {
@@ -599,6 +602,11 @@ function importRow( PDOStatement $stmt, $row, $tableDefinitions, $table )
                 {
                    // Sanitize string value
                    $value = sanitizeString($value);
+                }
+                if( $trimTrailingSpaces && is_string( $value ) )
+                {
+                    // Padding only: other trailing whitespace is data
+                    $value = rtrim( $value, ' ' );
                 }
             } 
             elseif( strpos( $dataType, 'time' ) !== false ) 
@@ -822,7 +830,7 @@ function compileInsertQuery( string $table, array $columns, string $dialect ) : 
 }
 
 /**
- * FUNCTION importDb( PDO $pdoSource, PDO $pdoTarget, array $tableDefinitions, string $dialect )
+ * FUNCTION importDb( PDO $pdoSource, PDO $pdoTarget, array $tableDefinitions, string $dialect, bool $trimTrailingSpaces = false )
  * 
  * Imports the database from the source to the target.
  * by looping through the tables and importing each one.
@@ -832,9 +840,10 @@ function compileInsertQuery( string $table, array $columns, string $dialect ) : 
  * @param PDO $pdoTarget
  * @param array $tableDefinitions
  * @param string $dialect
+ * @param bool $trimTrailingSpaces Remove trailing spaces (U+0020) from text values
  * @return void
  */
-function importDb( PDO $pdoSource, PDO $pdoTarget, $tableDefinitions, string $dialect ) 
+function importDb( PDO $pdoSource, PDO $pdoTarget, $tableDefinitions, string $dialect, bool $trimTrailingSpaces = false ) 
 {    
     try 
     { 
@@ -844,7 +853,7 @@ function importDb( PDO $pdoSource, PDO $pdoTarget, $tableDefinitions, string $di
             // Skip sys tables
             if( substr( $table, 0, 3 ) == 'sys' ) continue;
 
-            importTable( $pdoSource, $pdoTarget, $table, $columns, $dialect );
+            importTable( $pdoSource, $pdoTarget, $table, $columns, $dialect, $trimTrailingSpaces );
             log_dbBridge( "Running garbage collector...", debugFlags::DEBUG_GC );
             gc_collect_cycles();
         }
